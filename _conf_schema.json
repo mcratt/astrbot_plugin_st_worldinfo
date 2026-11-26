@@ -1,0 +1,99 @@
+{
+  "enabled": {
+    "description": "启用世界书引擎；关闭后不再向模型上下文注入世界书。",
+    "type": "bool",
+    "default": true
+  },
+  "scan_depth": {
+    "description": "初始扫描最近的消息条数。0 表示不扫描聊天历史，只处理常驻条目。按「消息」计，不是按「轮」：3 = 完整一轮对话（上一轮 user + 上一轮 assistant + 本轮这条），设为 2 只覆盖半轮，会漏掉用户在上一轮提的话题。酒馆默认 2 是按它的上下文结构算的，本插件槽位定义不同，随酒馆设为 2 会明显偏小。",
+    "type": "int",
+    "default": 3
+  },
+  "recursive": {
+    "description": "启用递归扫描；已触发条目的正文可以继续触发其他条目。",
+    "type": "bool",
+    "default": true
+  },
+  "max_recursion_steps": {
+    "description": "最大扫描轮数；1 表示只有初始扫描，0 表示在安全上限内尽可能递归。",
+    "type": "int",
+    "default": 5
+  },
+  "delay_scan_policy": {
+    "description": "delayUntilRecursion 延迟层级调度策略。safe：延迟层级同样受递归开关与预算溢出限制（默认）。st_release：按酒馆 release 的状态转换顺序释放剩余延迟层级——即使关闭普通递归或预算已经溢出，只要还有未释放的层级就会继续；溢出的后续轮次里普通条目仍被预算过滤，只有 ignoreBudget 条目能够进入。本插件使用字符数近似预算，st_release 下实际注入长度可能比酒馆更多。",
+    "type": "string",
+    "default": "safe",
+    "options": ["safe", "st_release"],
+    "labels": ["安全模式（默认）", "酒馆 release 延迟调度"]
+  },
+  "budget_chars": {
+    "description": "单次请求最多注入的世界书正文字符数。0 表示不设字符预算。按「字符」计，与酒馆按 token 计不同；中文约 1 字 ≈ 1~1.5 token。按模型上下文大小的推荐范围：32K → 8000~12000；64K → 16000~24000；128K → 24000~40000；256K → 40000~60000；1M → 60000~100000。默认 24000 适合 64K~128K。实际注入量还受世界书自身能触发的内容总量限制，调到超过它不会再多注入。预算不参与匹配判断，只决定一次请求里装得下多少正文。",
+    "type": "int",
+    "default": 24000
+  },
+  "prioritize_inclusion": {
+    "description": "包含组发生冲突时，按条目 Order 选择，而不是按 Group Weight 随机选择。",
+    "type": "bool",
+    "default": false
+  },
+  "group_scoring": {
+    "description": "包含组选择时优先保留关键词命中评分更高的条目。",
+    "type": "bool",
+    "default": false
+  },
+  "include_names": {
+    "description": "扫描上下文时包含消息来源前缀；关闭后完全不添加任何前缀。",
+    "type": "bool",
+    "default": true
+  },
+  "name_prefix_mode": {
+    "description": "消息来源前缀的写法。auto：优先发言人名称；历史消息取不到名称时退回 user / assistant 角色，当前这条消息取不到名称时不加前缀（避免凭空产生 user / assistant 之类的关键词，误触发英文条目）。name：只用真实名称；role：只用角色（可能有英文关键词误命中）；off：不加前缀。",
+    "type": "string",
+    "default": "auto",
+    "options": ["auto", "name", "role", "off"],
+    "labels": ["自动（名称优先）", "只用名称", "只用角色", "不加前缀"]
+  },
+  "respect_position_order": {
+    "description": "按条目的插入位置调整本轮世界书块内部的相对顺序。AstrBot 只有一个动态上下文槽位，本项只影响块内先后，不能把内容移到角色定义 / 示例对话 / Author's Note 的真实位置；depth 与 role 仍不生效。开启后 position 为 Outlet 的条目会被跳过（酒馆也不会自动注入这类条目）。",
+    "type": "bool",
+    "default": false
+  },
+  "case_sensitive_keys": {
+    "description": "世界书关键词默认区分大小写；单条目可以覆盖。",
+    "type": "bool",
+    "default": false
+  },
+  "match_whole_words": {
+    "description": "默认整词匹配，词边界只认 ASCII 字母 / 数字 / 下划线（与酒馆的 JavaScript 正则一致），中文与日文关键词不受影响，不必为此关闭。单条目可以覆盖。",
+    "type": "bool",
+    "default": true
+  },
+  "show_source_tags": {
+    "description": "向模型注入时使用 world_info 标签包裹条目，以便区分来源。",
+    "type": "bool",
+    "default": true
+  },
+  "max_import_mb": {
+    "description": "单个 JSON 世界书文件的最大导入大小（MB）。实际限制还受 AstrBot、反向代理和临时磁盘配置影响。",
+    "type": "int",
+    "default": 100
+  },
+  "regex_cache_size": {
+    "description": "正则编译缓存容量（条目数），纯性能开关，不影响任何匹配结果，修改后立即生效。有效范围 512~65536；低于 512 或非法值回退默认 8192，高于 65536 截断到 65536。每个编译后的正则在内存中约 2 KB，故 8192 ≈ 16 MB、32768 ≈ 64 MB、65536 ≈ 131 MB。世界书少、去重关键词总数不多时可降到 2048；世界书很多、内存宽裕可提到 32768。",
+    "type": "int",
+    "default": 8192
+  },
+  "default_scope_mode": {
+    "description": "新导入或新建世界书的默认生效范围；每本世界书可在 WebUI 中单独覆盖。",
+    "type": "string",
+    "default": "global",
+    "options": ["global", "selected"],
+    "labels": ["全局（所有群聊和私聊）", "仅指定群聊 / 私聊"]
+  },
+  "default_scope_umos": {
+    "description": "当默认生效范围为指定会话时，选择新世界书默认绑定的群聊或私聊。每本书可单独设置。",
+    "type": "list",
+    "default": [],
+    "_special": "umo"
+  }
+}
