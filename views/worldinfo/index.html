@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>World Info</title>
+<link rel="stylesheet" href="./style.css" />
+<script src="./i18n.js" defer></script>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <button class="icon-btn" id="collapseBtn" title="折叠书库" data-i18n-title="top.collapse">☰</button>
+    <div class="top-actions">
+      <button class="btn" id="importBtn" data-i18n="top.import">批量导入</button>
+      <button class="btn" id="exportBtn" disabled title="先选中一本世界书" data-i18n="top.export" data-i18n-title="top.exportIdle">导出</button>
+      <button class="btn" id="newBookBtn" data-i18n="top.newBook">新建世界书</button>
+      <!-- 三个「作用于当前书」的动作包裹成一组，便于整体显隐与视觉分隔。
+           显隐条件：state.libMulti || 当前有打开的书（进多选就显示，哪怕 0 勾）。
+           必须用 span 包裹：tests/test_ui_assets.py 按顶栏里第一个闭合 div 标签
+           截取，写成 div 会把切分点提前、令后续断言取不到 testBtn。 -->
+      <span class="book-actions" id="bookActions" hidden>
+        <button class="btn" id="renameBookBtn" data-i18n="top.renameBook" data-i18n-title="toast.pickBookFirst">重命名</button>
+        <button class="btn" id="copyBookBtn" data-i18n="top.copyBook" data-i18n-title="toast.pickBookFirst">复制</button>
+        <button class="btn danger" id="deleteBookBtn" data-i18n="top.deleteBook" title="删除选中的世界书" data-i18n-title="top.deleteIdle" disabled>删除</button>
+      </span>
+      <button class="btn" id="testBtn" title="测试一段消息会触发哪些词条" data-i18n="top.matchTest" data-i18n-title="top.matchTestTitle">匹配测试</button>
+      <button class="btn" id="settingsBtn" data-i18n="top.settings">设置</button>
+    </div>
+    <div class="top-right">
+      <!-- 品牌放在徽标之前：宽度变化会把徽标推着走 -->
+      <div class="brand"><img class="brand-mark" src="./assets/worldinfo-mark.png" alt="" /><div class="brand-text"><b>WORLD INFO</b></div></div>
+      <!-- 语言与明暗不再提供切换：一律跟随 AstrBot。这里只显示当前跟随到的值，不可点击。 -->
+      <span class="follow-badge" id="followBadge" role="status"></span>
+    </div>
+    <input id="importFile" type="file" accept=".json,application/json" multiple hidden />
+  </header>
+
+  <div class="workspace">
+    <aside class="library" id="library">
+      <div class="lib-head">
+        <span class="lib-title" data-i18n="lib.title">书库</span>
+        <span class="spacer"></span>
+        <button class="icon-btn" id="filterBtn" title="筛选分组" data-i18n-title="lib.filter" aria-haspopup="true">
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 3.5h11l-4.2 5v4.2l-2.6 1.3V8.5z"/></svg>
+        </button>
+        <button class="icon-btn" id="libMultiBtn" title="多选世界书" data-i18n-title="lib.multi.enter">
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2.6" y="2.9" width="10.8" height="10.2" rx="2"/><path d="M5.3 8l1.8 1.8 3.7-3.8"/></svg>
+        </button>
+        <button class="icon-btn" id="newGroupBtn" title="新建分组" data-i18n-title="lib.newGroup">＋</button>
+        <div class="filter-pop" id="filterPop" hidden>
+          <div class="filter-pop-head">
+            <b data-i18n="lib.filter">筛选分组</b>
+            <span><button data-filter="all" data-i18n="lib.selectAllGroups">全选</button><button data-filter="none" data-i18n="lib.clearAll">取消全选</button></span>
+          </div>
+          <div class="filter-list" id="filterList"></div>
+        </div>
+      </div>
+      <div class="lib-tools">
+        <label class="lib-check-all" id="libCheckAllWrap" hidden title="全选本页世界书" data-i18n-title="lib.selectAll">
+          <input type="checkbox" id="libCheckAll" />
+        </label>
+        <input class="field" id="libSearch" placeholder="搜索世界书…" data-i18n-placeholder="lib.search" />
+      </div>
+      <div class="lib-damaged" id="libDamaged" hidden></div>
+      <div class="lib-tree" id="libTree"></div>
+      <div class="lib-pager" id="libPager">
+        <!-- 已选计数放这里而不是 lib-foot：lib-foot 在多选时要装 5 个按钮，
+             再带一行计数会把树挤得更矮。翻页栏左边本来就有空位。 -->
+        <span class="count" id="libCount" hidden>已选 0 本</span>
+        <select class="field" id="libPageSize" title="每页世界书数量" data-i18n-title="lib.pageSize">
+          <option value="auto" selected data-i18n="common.auto">自动</option><option value="20">20</option><option value="50">50</option><option value="100">100</option>
+        </select>
+        <button class="page-btn" id="libPrev">‹</button>
+        <span id="libPageInfo">1 / 1</span>
+        <button class="page-btn" id="libNext">›</button>
+      </div>
+      <div class="lib-foot" id="libFoot" hidden>
+        <button class="btn" id="libEnable" data-i18n="entries.enable">启用</button>
+        <button class="btn" id="libDisable" data-i18n="entries.disable">禁用</button>
+        <select class="field" id="libMoveTarget"></select>
+        <button class="btn" id="libMoveBtn" data-i18n="lib.move">移动</button>
+        <button class="btn" id="libCancelBtn" data-i18n="lib.multi.exit">退出多选</button>
+      </div>
+      <div class="drag-hint" id="dragHint"></div>
+    </aside>
+
+    <main class="entries" id="entriesPane">
+      <div class="entries-head">
+        <div class="entries-title">
+          <h1 id="bookTitle" data-i18n="entries.pickBook">选择一本世界书</h1>
+          <!-- 首帧就要 hidden：没选书时它是空文本，而 .badge 有 padding + border + 99px 圆角，
+               会渲染成一个没有文字的空药丸边框，看上去像“徽章没加载出来”。 -->
+          <span class="badge" id="bookScopeBadge" style="cursor:pointer" title="点击设置生效范围" data-i18n-title="entries.scopeClick" hidden></span>
+        </div>
+        <div class="entries-meta" id="bookMeta"></div>
+        <div class="entries-tools">
+          <input class="field" id="entrySearch" placeholder="搜索标题、关键词或正文…" data-i18n-placeholder="entries.search" />
+          <select class="field" id="entryFilter" style="width:110px">
+            <option value="all" data-i18n="entries.filter.all">全部条目</option>
+            <option value="enabled" data-i18n="entries.filter.enabled">已启用</option>
+            <option value="disabled" data-i18n="entries.filter.disabled">已禁用</option>
+            <option value="constant" data-i18n="entries.filter.constant">常驻条目</option>
+          </select>
+          <span class="grow"></span>
+          <div class="legend"><span><i class="b"></i><em data-i18n="legend.constant">常驻</em></span><span><i class="g"></i><em data-i18n="legend.trigger">触发</em></span><span><i class="x"></i><em data-i18n="legend.off">关闭</em></span></div>
+          <button class="btn" id="bookScopeBtn" title="设置本书生效范围" data-i18n="entries.scope" data-i18n-title="entries.scopeTitle">生效范围</button>
+          <button class="btn" id="entryMultiBtn" data-i18n="entries.multi">多选</button>
+          <button class="btn primary" id="newEntryBtn" data-i18n="entries.newEntry">＋ 新建条目</button>
+        </div>
+        <div class="chip-bar" id="multiBar" hidden>
+          <span class="multi-count" id="multiCount">已选 0 条</span>
+          <button class="btn" id="multiEnable" data-i18n="entries.enable">启用</button>
+          <button class="btn" id="multiDisable" data-i18n="entries.disable">禁用</button>
+          <button class="btn danger" id="multiDelete" data-i18n="common.delete">删除</button>
+          <button class="btn" id="multiCancel" data-i18n="entries.multiExit">退出多选</button>
+        </div>
+      </div>
+
+      <div class="table">
+        <div class="thead">
+          <div class="col-check"><input type="checkbox" id="checkAll" title="全选本页" data-i18n-title="entries.checkAll" /></div>
+          <div class="col-drag" title="拖动调整显示顺序（不影响触发顺序）" data-i18n-title="entries.dragHint"></div>
+          <div data-i18n="entries.col.state">状态</div>
+          <div data-i18n="entries.col.title">标题</div>
+          <div class="col-keys" data-i18n="entries.col.keys">关键词</div>
+          <div style="text-align:right" data-i18n="entries.col.order">顺序</div>
+          <div style="text-align:right" data-i18n="entries.col.actions">操作</div>
+        </div>
+        <div class="tbody" id="tbody"></div>
+        <div class="pager">
+          <span data-i18n="pager.perPage">每页</span>
+          <select class="field" id="pageSize" style="width:82px;height:26px">
+            <option value="auto" selected data-i18n="common.auto">自动</option><option value="20">20</option><option value="50">50</option><option value="100">100</option><option value="200">200</option>
+          </select>
+          <span id="pageInfo" data-i18n="entries.pickBookShort">0 条</span>
+          <!-- 补齐进度：跟在分页信息后面，只一个细进度条 + 已加载/总数，完整说明在 tooltip 里 -->
+          <span class="load-inline" id="loadBar" hidden>
+            <span class="load-track"><span class="load-fill" id="loadFill"></span></span>
+            <span class="load-count" id="loadText"></span>
+            <button class="load-retry" id="loadRetry" hidden title="重试" data-i18n-title="common.retry">↻</button>
+          </span>
+          <span class="grow"></span>
+          <button class="page-btn" id="pageFirst" title="首页" data-i18n-title="pager.first">«</button>
+          <button class="page-btn" id="pagePrev" title="上一页" data-i18n-title="pager.prev">‹</button>
+          <button class="page-btn" id="pageNext" title="下一页" data-i18n-title="pager.next">›</button>
+          <button class="page-btn" id="pageLast" title="末页" data-i18n-title="pager.last">»</button>
+        </div>
+      </div>
+    </main>
+
+    <aside class="drawer" id="drawer"></aside>
+  </div>
+</div>
+
+<div class="editor-mask" id="editorMask">
+  <div class="editor">
+    <div class="editor-head">
+      <div class="title" id="editorTitle">编辑条目</div>
+      <div class="status" id="editorStatus">已保存</div>
+      <button class="icon-btn" id="editorClose" title="关闭" data-i18n-title="common.close">×</button>
+    </div>
+    <div class="editor-body">
+      <div class="editor-left">
+        <div class="left-scroll" id="editorLeft"></div>
+      </div>
+      <div class="editor-right">
+        <div class="right-tools">
+          <button class="btn tiny" id="undoBtn" title="撤回 Ctrl+Z" data-i18n="editor.undo" data-i18n-title="editor.undoTitle">↶ 撤回</button>
+          <button class="btn tiny" id="redoBtn" title="重做 Ctrl+Shift+Z" data-i18n="editor.redo" data-i18n-title="editor.redoTitle">↷ 重做</button>
+          <span class="count" id="charCount">0 字</span>
+        </div>
+        <textarea class="editor-text" id="editorContent" placeholder="写入需要注入模型上下文的世界观、人物、地点或剧情资料…" data-i18n-placeholder="editor.contentPlaceholder"></textarea>
+        <div class="editor-foot">
+          <span class="hint" data-i18n="editor.hint">Ctrl+S 保存 · Esc 关闭前确认未保存改动</span>
+          <button class="btn primary" id="editorSave" data-i18n="common.save">保存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<div class="modal-mask" id="modalMask"><div class="modal" id="modal"></div></div>
+
+<!-- 匹配测试面板：独立遮罩，与书库/词条表状态完全隔离。
+     不能用 hidden 属性：项目里的 [hidden]{display:none!important} 会永远压住 .open。 -->
+<div class="mt-mask" id="testMask">
+  <div class="mt-panel" role="dialog" aria-modal="true">
+    <button class="icon-btn mt-x" id="testClose" title="关闭" data-i18n-title="common.close">×</button>
+    <div class="mt-head">
+      <div class="mt-title" data-i18n="matchTest.title">匹配测试</div>
+      <span class="mt-running" id="mtRunning" hidden data-i18n="matchTest.running">测试中…</span>
+    </div>
+    <div class="mt-body">
+      <aside class="mt-scope">
+        <div class="mt-scope-head" data-i18n="matchTest.scope">测试范围</div>
+        <label class="mt-radio"><input type="radio" name="mtScope" value="all" /><span data-i18n="matchTest.scopeAll">全部世界书</span></label>
+        <label class="mt-radio"><input type="radio" name="mtScope" value="current" /><span data-i18n="matchTest.scopeCurrent">当前世界书</span><em id="mtCurrentName"></em></label>
+        <label class="mt-radio"><input type="radio" name="mtScope" value="books" /><span data-i18n="matchTest.scopePick">指定分组 / 世界书</span></label>
+        <div class="mt-pick" id="mtPick">
+          <input class="field" id="mtSearch" placeholder="筛选世界书…" data-i18n-placeholder="matchTest.search" />
+          <div class="mt-tree" id="mtTree"></div>
+        </div>
+        <label class="mt-check"><input type="checkbox" id="mtIncludeDisabled" /><span data-i18n="matchTest.includeDisabled">包含已禁用的世界书</span></label>
+        <!-- 模拟人格：把「当前人格」当作筛选条件，验证某人格下的真实参与范围。
+             它只影响前端参与测试的书目，不改动 api_test 后端契约。 -->
+        <div class="mt-sim-persona">
+          <label class="mt-scope-head" for="mtSimPersona" data-i18n="matchTest.simPersona">模拟人格</label>
+          <select class="field" id="mtSimPersona"></select>
+        </div>
+        <div class="mt-selected" id="mtSelected"></div>
+      </aside>
+      <section class="mt-main">
+        <label class="mt-label" for="mtText" data-i18n="matchTest.inputLabel">模拟消息</label>
+        <textarea class="mt-text" id="mtText" placeholder="输入一段消息，看看哪些条目会生效…" data-i18n-placeholder="matchTest.inputPlaceholder"></textarea>
+        <details class="mt-overrides">
+          <summary data-i18n="matchTest.overrides">本次临时覆盖</summary>
+          <div class="mt-override-hint" data-i18n="matchTest.overridesHint">只对这一次测试生效，不写回设置，也不修改任何条目。</div>
+          <div class="mt-override-grid" id="mtOverrides"></div>
+          <div class="mt-macro-row">
+            <label class="mt-macro" for="mtMacroUser"><span data-i18n="matchTest.macroUser">{{user}} 取值</span>
+              <input class="field" type="text" id="mtMacroUser" maxlength="256" autocomplete="off" placeholder="例如：发言人昵称" data-i18n-placeholder="matchTest.macroUserPlaceholder" /></label>
+            <label class="mt-macro" for="mtMacroChar"><span data-i18n="matchTest.macroChar">{{char}} 取值</span>
+              <input class="field" type="text" id="mtMacroChar" maxlength="256" autocomplete="off" placeholder="例如：人格名" data-i18n-placeholder="matchTest.macroCharPlaceholder" /></label>
+          </div>
+          <div class="mt-override-note" data-i18n="matchTest.macroHint">面板没有真实会话上下文，两个宏的取值必须在这里显式填写；留空则 {{user}} / {{char}} 原样保留。</div>
+        </details>
+        <div class="mt-actions">
+          <label class="mt-check"><input type="checkbox" id="mtSeedFixed" checked /><span data-i18n="matchTest.seedFixed">固定随机种子</span></label>
+          <span class="mt-actions-hint" data-i18n="matchTest.seedHint">固定后同样输入的结果可复现；关闭则每次不同。</span>
+          <span class="grow"></span>
+          <button class="btn primary" id="mtRun" data-i18n="matchTest.run">开始测试</button>
+        </div>
+        <div class="mt-result" id="mtResult"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script src="./app.js" defer></script>
+</body>
+</html>

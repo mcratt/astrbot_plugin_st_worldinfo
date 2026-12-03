@@ -1,0 +1,616 @@
+:root{
+    --bg:#f4f5f7; --panel:#ffffff; --panel-2:#fafbfc; --line:#e3e6eb; --line-strong:#cfd4dc;
+    --text:#1f2430; --muted:#6b7280; --faint:#9aa1ac;
+    --accent:#4f6fd0; --accent-soft:#eef2fc;
+    --blue:#3b7ddd; --green:#4a9d5f; --gray:#a3aab5;
+    --danger:#c9453d; --shadow:0 10px 30px rgba(24,32,48,.10);
+    --warn:#9a6a00; --warn-soft:#fdf6e3; --warn-line:#e6d190;
+    --radius:10px;
+  }
+  html[data-theme="dark"]{
+    --bg:#17191d; --panel:#212429; --panel-2:#1b1e22; --line:#33373e; --line-strong:#454b55;
+    --text:#e7e9ee; --muted:#adb4c0; --faint:#8b93a1;
+    --accent:#8ea3e0; --accent-soft:#2a3140;
+    --blue:#6b9ff0; --green:#6fb37f; --gray:#6f7681;
+    --danger:#e0796f; --shadow:0 12px 34px rgba(0,0,0,.45);
+    --warn:#d8b25e; --warn-soft:#2e2a1e; --warn-line:#5a4d28;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,"Segoe UI",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;font-size:13px;line-height:1.5;overflow:hidden}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  input,select,textarea{font:inherit;color:inherit}
+  .app{height:100vh;display:flex;flex-direction:column}
+
+  .topbar{height:56px;flex:0 0 56px;display:flex;align-items:center;gap:12px;padding:0 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+  .icon-btn{width:30px;height:30px;display:grid;place-items:center;border-radius:7px;color:var(--muted)}
+  .icon-btn:hover{background:var(--panel-2);color:var(--text)}
+  .brand{display:flex;align-items:center;gap:9px;min-width:0;flex:0 0 auto}
+  .brand-mark{width:27px;height:27px;object-fit:contain;flex:0 0 auto}
+  .brand-text{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
+  .brand b{font-size:13px;letter-spacing:.12em;font-weight:600;white-space:nowrap}
+  .top-search{flex:1;max-width:360px}
+  /* min-width:0 + overflow-x:auto：书库折叠 + 复位外壳后 iframe 可能只有 600 出头，
+     9 个按钮放不下（实测 627px 时内容 796px）。以前是直接溢出到视口外，
+     「设置」点不到也没有任何提示；改成让这一条自己横向滚动，右侧品牌区
+     （.top-right 的 margin-left:auto）也不会被挤出去。
+     宽度够时内容不溢出 → 不出现滚动条，视觉零变化。
+     保留 4px 极细滚动条而不是隐藏（0.4.6 P2-10）：无横向滚轮的桌面鼠标
+     若看不到滚动条就彻底没法触达右侧按钮；4px 在 56px 头部里几乎看不见。 */
+  .top-actions{display:flex;align-items:center;gap:8px;min-width:0;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+  .top-actions::-webkit-scrollbar{height:4px}
+  .top-actions::-webkit-scrollbar-track{background:transparent}
+  /* border:0 + background-clip:border-box 不能省（0.4.7 审核 P2-3）：文件底部
+     的全局 *::-webkit-scrollbar-thumb 带 border:2px solid transparent 与
+     background-clip:content-box。不重置的话 4px 轨道的内容盒 = 4 - 2 - 2 = 0px，
+     滑块在 Safari / Chromium<121 上完全看不见 —— 而那正是「窄视口下桌面鼠标
+     无从拖动」要解决的问题。现代 Chromium 因 scrollbar-width:thin 优先命中
+     不受影响，所以只在该路径露馅，最难发现。 */
+  .top-actions::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:2px;border:0;background-clip:border-box}
+  .top-right{margin-left:auto;display:flex;align-items:center;gap:12px;min-width:0}
+  /* 跟随标识：两个只读图标（地球+A = 语言随宿主，太阳/月亮 = 明暗随宿主）。
+     只是状态展示，不加边框 / 底色，避免看起来像可点的按钮。 */
+  .follow-badge{display:inline-flex;align-items:center;gap:6px;color:var(--faint);
+    flex:0 0 auto;cursor:default;user-select:none}
+  .follow-icon{display:grid;place-items:center;width:15px;height:15px}
+  .follow-icon svg{display:block}
+  .btn{height:30px;padding:0 11px;border-radius:7px;border:1px solid var(--line-strong);color:var(--text);font-size:12px;background:var(--panel);white-space:nowrap;flex:0 0 auto}
+  .btn:hover{background:var(--panel-2)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{filter:brightness(1.05)}
+  .btn.ghost{border-color:transparent;color:var(--muted)}
+  .btn.ghost:hover{background:var(--panel-2);color:var(--text)}
+  .btn.danger{color:var(--danger);border-color:var(--line-strong)}
+  .btn.tiny{height:26px;padding:0 8px;font-size:11px;color:var(--text);border-color:var(--line-strong)}
+  /* 「作用于当前世界书」的三个按钮。flex-shrink:0 必须留：英文 Duplicate 比中文
+     「复制」宽一截，不写会在窄视口被压扁。分隔线用 --line（本项目没有 --border）。
+     显隐靠 hidden 属性，[hidden]{display:none !important} 已在文件顶部全局定义。 */
+  .book-actions{display:flex;align-items:center;gap:8px;flex-shrink:0;padding:0 12px;margin:0 4px;border-left:1px solid var(--line);border-right:1px solid var(--line)}
+
+  .workspace{position:relative;flex:1;min-height:0;display:flex}
+
+  .library{width:264px;flex:0 0 264px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;transition:width .16s ease,flex-basis .16s ease}
+  .library.collapsed{width:52px;flex-basis:52px}
+  /* 折叠时头部只剩标题（filter/multi/newGroup 均已隐藏），居中显示即可 */
+  .library.collapsed .lib-head{padding:0 4px;justify-content:center}
+  .library.collapsed .lib-head .spacer,.library.collapsed .lib-tools,.library.collapsed .book-text,.library.collapsed .group-meta,.library.collapsed .lib-foot,.library.collapsed .book-check,.library.collapsed .book-drag{display:none}
+  .library.collapsed .lib-title{font-size:11px;letter-spacing:0;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .library.collapsed .lib-tree{padding:8px 0}
+  .library.collapsed .lib-pager{display:none}
+  .library.collapsed .lib-tree{overflow:hidden}
+  .rail{display:flex;flex-direction:column;align-items:center;gap:8px;padding:4px 0}
+  .rail-dot{position:relative;width:34px;height:34px;border-radius:50%;background:var(--panel-2);border:1px solid var(--line);font-size:12px;color:var(--muted);display:grid;place-items:center}
+  .rail-dot:hover{border-color:var(--accent);color:var(--text)}
+  .rail-dot.active{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+  .rail-count{position:absolute;right:-5px;top:-5px;background:var(--accent);color:#fff;font-size:9px;line-height:1;padding:2px 4px;border-radius:99px;font-style:normal}
+  .rail-sep{width:22px;height:1px;background:var(--line);margin:2px 0}
+  .lib-pager{display:flex;align-items:center;justify-content:center;gap:8px;padding:6px;border-top:1px solid var(--line);font-size:11px;color:var(--faint)}
+  .sec-title{font-size:11px;font-weight:600;color:var(--text);margin:14px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
+  .sec-title:first-child{margin-top:0;padding-top:0;border-top:0}
+  .lib-head{position:relative;height:46px;display:flex;align-items:center;gap:4px;padding:0 12px;border-bottom:1px solid var(--line);flex:0 0 46px;z-index:6}
+  /* nowrap 必须写在基础规则上：展开时 .collapsed 先被移除，没有它标题的 flex 最小宽度
+     会退到一个汉字，宽度过渡期间逐字换行，看上去就是「书库」变竖排再转回横排 */
+  .lib-title{font-size:12px;font-weight:600;letter-spacing:.02em;white-space:nowrap}
+  .lib-head .spacer{flex:1}
+  .lib-tools{padding:8px 10px;display:flex;gap:6px;border-bottom:1px solid var(--line);align-items:center}
+  .lib-tools .field{flex:1;width:auto;min-width:0}
+  /* 书库多选模式下的「全选本页」：无边框，紧贴在搜索框左侧，与搜索框共用同一行 */
+  .lib-check-all{display:flex;align-items:center;justify-content:center;flex:0 0 auto;
+    width:24px;height:30px;cursor:pointer}
+  .lib-check-all input{width:14px;height:14px;margin:0;cursor:pointer;accent-color:var(--accent)}
+  .lib-check-all[hidden]{display:none !important}
+  /* 损坏数据文件：常驻警告条，只提示不阻塞，也不提供删除/自动修复 */
+  .lib-damaged{padding:6px 10px;border-bottom:1px solid var(--warn-line);background:color-mix(in srgb,var(--warn) 10%,transparent);
+    color:var(--warn);font-size:11px;line-height:1.5;max-height:120px;overflow:auto}
+  .lib-damaged b{display:block;margin-bottom:2px}
+  .lib-damaged ul{margin:0;padding-left:14px}
+  .lib-damaged li{word-break:break-all}
+  .library.collapsed .lib-damaged{display:none}
+  .field{width:100%;height:30px;border:1px solid var(--line-strong);border-radius:7px;background:var(--panel);padding:0 9px;font-size:12px;outline:none}
+  .field:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .lib-tree{flex:1;min-height:0;overflow:auto;padding:6px 6px 4px}
+  .group-block{margin-bottom:2px}
+  .group-row{display:flex;align-items:center;gap:6px;height:32px;padding:0 6px;border-radius:7px;cursor:grab;user-select:none;position:relative}
+  .group-row:hover{background:var(--panel-2)}
+  .group-row.drop-target{background:var(--accent-soft);outline:1px dashed var(--accent)}
+  .caret{width:12px;color:var(--faint);font-size:10px;text-align:center}
+  .group-name{font-size:12px;font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .group-meta{font-size:10px;color:var(--faint);display:flex;align-items:center;gap:6px;min-width:0;max-width:65%;flex:0 1 auto}
+  /* 分组徽章同样要能收缩：会话名比人格名长得多（可能是 70+ 字符的 UMO），
+     不写 min-width:0 会顶开「⋯」菜单按钮。 */
+  .group-meta .badge{flex:0 1 auto;min-width:0}
+  /* 分组菜单按钮不得被徽章挤出去：撑破 .group-row 后它会被 .lib-tree 裁切，
+     用户再也打不开分组菜单（分组名长 + 绑定两个人格名就能复现）。 */
+  .group-meta .icon-btn{flex:0 0 auto}
+  .badge{font-size:10px;padding:1px 6px;border-radius:99px;border:1px solid var(--line-strong);color:var(--muted);white-space:nowrap;display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+  .badge.group{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,transparent);background:var(--accent-soft)}
+  .book-row{display:flex;align-items:center;gap:7px;height:50px;padding:0 6px 0 10px;margin-left:10px;border-radius:7px;cursor:pointer;position:relative}
+  .book-row:hover{background:var(--panel-2)}
+  .book-row.active{background:var(--accent-soft)}
+  .book-row.drop-before::before{content:"";position:absolute;left:8px;right:8px;top:-2px;height:2px;background:var(--accent);border-radius:2px}
+  .book-row.drop-after::after{content:"";position:absolute;left:8px;right:8px;bottom:-2px;height:2px;background:var(--accent);border-radius:2px}
+  .book-drag{color:var(--faint);font-size:11px;cursor:grab}
+  .book-text{min-width:0;flex:1}
+  .book-name{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .book-sub{font-size:10px;color:var(--faint);margin-top:2px;display:flex;gap:6px;align-items:center}
+  .top-zone{margin-top:0;padding-top:0;border-top:0}
+  .lib-line::before{content:"";position:absolute;left:8px;right:8px;top:0;height:1px;background:var(--line)}
+  .top-zone.drop-target{background:var(--accent-soft)}
+  .zone-label{display:flex;align-items:center;height:24px;padding:0 8px;font-size:10px;color:var(--faint);position:relative}
+  .lib-foot{border-top:1px solid var(--line);padding:8px 10px;display:flex;align-items:center;gap:6px;background:var(--panel-2);flex-wrap:wrap}
+  .lib-foot select{flex:1;min-width:0;width:auto}
+  /* 分组下拉必须和同排 .btn 等高（都是 30px）。这里原先有行内
+     `style="width:120px;height:26px"`（照搬翻页栏 58x26 的尺寸），
+     比按钮矮 4px，在多选栏里上下都错位。宽度交给上面那条 flex:1。 */
+  .lib-foot #libMoveTarget{height:30px}
+  /* 侧栏只有 ~174px 宽，四个按钮放不下一行。按语义分两层：
+       第 1 层：计数（整行）
+       第 2 层：启用 / 禁用 / [分组▾] 移动 —— 都是「对选中项做点什么」
+       第 3 层：退出多选（整行）—— 「离开这个模式」，性质不同，独占一行
+     让它 flex:1 1 100% 是为了**确定性**：靠 flex-wrap 自然换行时，退出按钮
+     落在哪一行取决于前面按钮的实际宽度，语言切换后会跳来跳去。 */
+  .lib-foot #libCancelBtn{flex:1 1 100%;margin-top:2px}
+  .drag-hint{position:absolute;left:10px;right:10px;bottom:10px;background:var(--text);color:var(--bg);font-size:11px;padding:7px 9px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .12s}
+  .drag-hint.show{opacity:.92}
+
+  .entries{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--panel);min-height:0}
+  .entries-head{padding:14px 18px 12px;border-bottom:1px solid var(--line)}
+  .entries-title{display:flex;align-items:center;gap:10px;min-width:0}
+  .entries-title h1{font-size:16px;font-weight:600;margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* 徽章里的会话名可能是 UMO（最长见过 70+ 字符），必须在 flex 里可收缩：
+     flex item 的 min-width 默认是 auto（等于内容宽），不写 min-width:0
+     就不会出现省略号，而是把整个标题行撑破。 */
+  .entries-title .badge{flex:0 1 auto;min-width:0;max-width:50%}
+  .entries-meta{font-size:11px;color:var(--faint);margin-top:4px}
+  .entries-tools{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .entries-tools .field{width:220px;min-width:140px}
+  .entries-tools .grow{flex:1}
+  .chip-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .chip-bar[hidden]{display:none !important}
+  /* 分页补齐进度：位于词条翻页栏左侧，只有一个细进度条 + 已加载/总数 */
+  .load-inline{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;min-width:0}
+  .load-inline[hidden]{display:none !important}
+  .load-track{width:56px;height:4px;border-radius:2px;background:var(--line-strong);overflow:hidden;flex:0 0 auto}
+  .load-fill{display:block;width:0;height:100%;border-radius:2px;background:var(--accent);transition:width .18s ease}
+  .load-count{font-variant-numeric:tabular-nums;color:var(--muted)}
+  .load-retry{width:18px;height:18px;display:grid;place-items:center;border-radius:5px;
+    color:var(--muted);font-size:12px;line-height:1;flex:0 0 auto}
+  .load-retry:hover{background:var(--panel);color:var(--text)}
+  .load-retry[hidden]{display:none !important}
+  .load-inline.error .load-fill{background:var(--danger)}
+  .load-inline.error .load-count,.load-inline.error .load-retry{color:var(--danger)}
+  .multi-count{font-size:11px;color:var(--muted);white-space:nowrap;margin-right:2px}
+
+  .table{flex:1;min-height:0;display:flex;flex-direction:column}
+  .thead,.row{display:grid;grid-template-columns:38px 22px 46px minmax(200px,440px) minmax(0,1fr) 58px 104px;align-items:center;gap:8px;padding:0 12px}
+  .entries:not(.multi) .thead,.entries:not(.multi) .row{grid-template-columns:22px 46px minmax(200px,440px) minmax(0,1fr) 58px 104px}
+  .entries:not(.multi) .col-check{display:none}
+  .thead{height:34px;flex:0 0 34px;background:var(--panel-2);border-bottom:1px solid var(--line);font-size:11px;color:var(--faint)}
+  .tbody{flex:1;min-height:0;overflow:auto}
+  /* min-height 而不是 height：关键词列允许换行后行高需要能自己长高，
+     否则长正则会被裁掉。单行时仍然保持 38px 的密度。 */
+  .row{min-height:38px;border-bottom:1px solid var(--line);cursor:pointer;font-size:12px;position:relative;padding:3px 12px}
+  .row:hover{background:var(--panel-2)}
+  .row.selected{background:var(--accent-soft)}
+  .row.drop-before::before{content:"";position:absolute;left:8px;right:8px;top:-1px;height:2px;background:var(--accent);border-radius:2px}
+  .row.drop-after::after{content:"";position:absolute;left:8px;right:8px;bottom:-1px;height:2px;background:var(--accent);border-radius:2px}
+  .col-drag{display:flex;align-items:center;justify-content:center}
+  .entry-drag{color:var(--faint);font-size:11px;cursor:grab;user-select:none}
+  .entry-drag:active{cursor:grabbing}
+  .col-check{display:flex;align-items:center;justify-content:center}
+  input[type=checkbox]{width:14px;height:14px;accent-color:var(--accent);cursor:pointer}
+  .title-cell{display:flex;align-items:center;gap:8px;min-width:0}
+  .entry-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .entry-flag{font-size:10px;color:var(--faint);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+  .entry-snippet{font-size:11px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+  .keys{display:flex;flex-wrap:wrap;align-content:center;gap:4px;overflow:hidden}
+  /* 长正则关键词（如 /(?:工程学)…{0,26}…/i）没有任何空格可断，
+     nowrap 会把列宽撑爆。改用 anywhere：既能在任意位置断行，
+     也会参与 min-content 计算，避免 flex 子项因 min-width:auto 拒绝收缩。
+     最多 3 行，完整内容放在 title 里。 */
+  .key{font-size:10px;line-height:1.5;padding:1px 6px;border-radius:4px;background:var(--panel-2);border:1px solid var(--line);color:var(--muted);
+    max-width:100%;white-space:normal;overflow-wrap:anywhere;
+    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+  .key.more{color:var(--faint);-webkit-line-clamp:1}
+  .order-cell{font-size:11px;color:var(--faint);text-align:right}
+  .actions{display:flex;gap:2px;justify-content:flex-end;min-width:0;flex-wrap:nowrap}
+  .actions .icon-btn{width:26px;height:26px}
+  .actions .icon-btn.danger:hover{color:var(--danger);background:color-mix(in srgb,var(--danger) 10%,transparent)}
+  .empty{padding:60px 20px;text-align:center;color:var(--faint);font-size:12px}
+
+  .switch{width:34px;min-width:34px;height:18px;border-radius:9px;background:var(--gray);position:relative;padding:0;transition:background .15s;flex:0 0 34px}
+  .switch .knob{position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:left .15s}
+  .switch.on{background:var(--green)}
+  .switch.constant{background:var(--blue)}
+  .switch.off{background:var(--gray)}
+  .switch.on .knob,.switch.constant .knob{left:18px}
+
+  .pager{flex:0 0 44px;display:flex;align-items:center;gap:8px;padding:0 12px;border-top:1px solid var(--line);background:var(--panel-2);font-size:11px;color:var(--muted);white-space:nowrap;min-width:0;overflow-x:auto;scrollbar-width:none}
+  .pager .grow{flex:1}
+  .page-btn{height:26px;min-width:28px;padding:0 8px;border:1px solid var(--line-strong);border-radius:7px;background:var(--panel);color:var(--muted);font-size:11px}
+  .page-btn:disabled{opacity:.4;cursor:not-allowed}
+
+  .drawer{position:absolute;top:0;right:0;bottom:0;width:420px;background:var(--panel);border-left:1px solid var(--line);box-shadow:var(--shadow);transform:translateX(102%);transition:transform .18s ease;display:flex;flex-direction:column;z-index:8}
+  .drawer.open{transform:translateX(0)}
+  .drawer-head{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;gap:10px}
+  .drawer-head .dot{width:9px;height:9px;border-radius:50%;margin-top:5px;flex:0 0 9px}
+  .drawer-title{font-size:14px;font-weight:600;line-height:1.35}
+  .drawer-sub{font-size:11px;color:var(--faint);margin-top:3px}
+  .drawer-body{flex:1;min-height:0;overflow:auto;padding:14px 16px}
+  .field-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+  .field-row:last-child{border-bottom:0}
+  .field-label{font-size:12px;color:var(--muted)}
+  .field-row .field{width:120px;height:28px}
+  .field-row .switch{flex:0 0 34px}
+  .section-label{font-size:10px;letter-spacing:.08em;color:var(--faint);margin:14px 0 6px}
+  .keys-edit{display:flex;flex-wrap:wrap;gap:5px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:7px;background:var(--panel-2)}
+  /* 抽屉是编辑区：关键词要完整可见，不能像表格那样截断 3 行。
+     inline-flex 会让基类的 -webkit-box 生效不了，这里显式收尾。 */
+  .keys-edit .key{display:inline-flex;gap:4px;align-items:center;max-width:100%;
+    white-space:normal;overflow-wrap:anywhere;overflow:visible}
+  .keys-edit .key button{color:var(--faint);font-size:11px;line-height:1}
+  .keys-edit input{border:0;background:transparent;outline:none;font-size:11px;min-width:80px;flex:1;padding:3px}
+  .preview{margin-top:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel-2);padding:10px;font-size:12px;line-height:1.65;color:var(--muted);max-height:38vh;overflow:auto;white-space:pre-wrap}
+  .drawer-foot{padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8px}
+  .drawer-foot .btn.primary{flex:1}
+
+  .saved{font-size:10px;color:var(--green);opacity:0;transition:opacity .2s;margin-left:6px}
+  .saved.show{opacity:1}
+
+  .editor-mask{position:fixed;inset:0;background:rgba(18,22,30,.42);display:none;align-items:center;justify-content:center;z-index:30}
+  .editor-mask.open{display:flex}
+  .editor{width:96vw;height:92vh;background:var(--panel);border-radius:12px;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line)}
+  .editor-head{height:50px;flex:0 0 50px;display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--panel-2)}
+  .editor-head .title{font-size:13px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .editor-head .status{font-size:11px;color:var(--faint);margin-left:auto}
+  /* 用语义变量而不是硬编码橙色：后者在暗色主题下面对深色背景对比度不足（P2-19）。 */
+  .editor-head .status.dirty{color:var(--warn)}
+  .editor-body{flex:1;min-height:0;display:flex}
+  .editor-left{width:320px;flex:0 0 320px;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+  .tabs{display:flex;gap:14px;padding:10px 16px 0;border-bottom:1px solid var(--line)}
+  .tab{font-size:12px;color:var(--faint);padding:6px 0 8px;border-bottom:2px solid transparent}
+  .tab.active{color:var(--text);border-bottom-color:var(--accent)}
+  .left-scroll{flex:1;overflow:auto;padding:12px 16px 16px}
+  .editor-right{flex:1;min-width:0;display:flex;flex-direction:column;padding:10px 14px 12px}
+  .right-tools{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+  .right-tools .count{margin-left:auto;font-size:11px;color:var(--faint)}
+  .editor-text{flex:1;min-height:0;width:100%;resize:none;border:1px solid var(--line-strong);border-radius:8px;background:var(--panel);padding:12px;font-size:13px;line-height:1.7;outline:none}
+  .editor-text:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .editor-foot{display:flex;align-items:center;gap:8px;justify-content:flex-end;margin-top:10px}
+  .editor-foot .hint{margin-right:auto;font-size:11px;color:var(--faint)}
+
+  /* 字段分区：AstrBot 生效 / 酒馆专用（仅导出） */
+  .sec-title.sec-live{margin-top:18px}
+  .sec-title.sec-tavern{color:var(--warn);border-top:1px solid var(--warn-line);margin-top:18px}
+  .tavern-banner{border:1px solid var(--warn-line);background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:8px 10px;font-size:11px;line-height:1.6;margin:0 0 10px}
+  .tavern-banner b{font-weight:600}
+  .field-band{display:inline-block;font-size:9px;line-height:1.4;padding:0 4px;border-radius:4px;border:1px solid var(--warn-line);background:var(--warn-soft);color:var(--warn);margin-left:6px;vertical-align:1px}
+  .field-band.partial{border-color:color-mix(in srgb,var(--accent) 45%,transparent);background:var(--accent-soft);color:var(--accent)}
+  .field-band.live{display:none}
+  .field-hint{font-size:10px;color:var(--faint);margin-top:3px;line-height:1.5}
+  /* 编辑器左栏只在分区之间画分隔线（.sec-title 自带 border-top），
+     分区内的一行行开关 / 输入框不再各自画线——否则最后一个 field-row 的
+     border-bottom 会和下一个 sec-title 的 border-top 叠成两条线。 */
+  .editor-left .field-row{border-bottom:0}
+  .editor-left .field-row.disabled{opacity:.5}
+  .editor-left .field-row.disabled .field{pointer-events:none}
+
+  /* 编辑器左栏：按分区套大卡片 + 行间淡分隔线 + 悬停高亮。
+     与设置页的 .settings-card 保持同一套视觉语言（同 border-radius / --line /
+     --panel-2），让「左栏字段」和「设置项」看起来是同一类东西。 */
+  .editor-left .left-scroll{padding:10px 12px 16px}
+  .ed-sec{border:1px solid var(--line);border-radius:10px;background:var(--panel-2);padding:10px 10px 4px;margin-bottom:12px}
+  .ed-sec:last-child{margin-bottom:0}
+  /* 酒馆专用区沿用暖色描边，与内部的 .tavern-banner 呼应 */
+  .ed-sec.sec-tavern{border-color:var(--warn-line)}
+  /* 卡片化后，.sec-title 不再需要「分隔线 + 上方留白」——
+     同特异性下本段在 L284/L285 之后，可以覆盖它们的 margin-top / border-top。
+     注意不要动 color：.sec-title.sec-tavern 的暖色标记要保留。 */
+  .ed-sec > .sec-title{margin:0 0 8px;padding-top:0;border-top:0}
+  .ed-sec-body{display:flex;flex-direction:column}
+  .ed-item{padding:7px 6px;border-bottom:1px solid var(--line);border-radius:6px;transition:background .12s}
+  .ed-item:last-child{border-bottom:0}
+  .ed-item:hover{background:var(--panel)}
+  /* 由 .ed-item 统一控间距，抵消 fieldHtml() 里写死的行内 margin-bottom。
+     需要 !important：那些间距是 inline style，普通声明压不过它。 */
+  .ed-item > label,.ed-item > div{margin-bottom:0 !important}
+  .ed-item .field-row{padding:2px 0;border-bottom:0}
+  /* 开关标签略加粗：左右两列并排时，标签与控件的对应关系更清晰 */
+  .ed-item .field-label{color:var(--text);font-weight:500}
+  .badge.tavern{color:var(--warn);border-color:var(--warn-line);background:var(--warn-soft)}
+  .entry-flag.tavern{color:var(--warn);border-color:var(--warn-line);background:var(--warn-soft)}
+  .tavern-checks{display:flex;flex-wrap:wrap;gap:4px 12px;margin:2px 0 10px}
+  .tavern-checks label{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);cursor:pointer}
+  .tavern-checks input{width:13px;height:13px}
+
+  .toasts{position:fixed;right:18px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:50}
+  .toast{background:var(--text);color:var(--bg);font-size:12px;padding:9px 12px;border-radius:8px;box-shadow:var(--shadow);animation:in .16s ease}
+  @keyframes in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  .modal-mask{position:fixed;inset:0;background:rgba(18,22,30,.4);display:none;align-items:center;justify-content:center;z-index:40}
+  .modal-mask.open{display:flex}
+  /* 常规视口（1080p Dashboard 的 iframe 可用高约 712px）里设置弹窗内容高 789px。
+     原先只有 overflow:hidden，既不出滚动条也不能滚（实测 scrollHeight == clientHeight），
+     弹窗上下各溢出 ~39px，顶部标题与底部「保存」同时被裁掉、无法操作。
+     改为纵向 flex + max-height：标题与底栏固定，中间主体自己滚动。 */
+  .modal{position:relative;width:min(420px,92vw);max-height:90vh;display:flex;flex-direction:column;background:var(--panel);border-radius:12px;box-shadow:var(--shadow);border:1px solid var(--line);overflow:hidden}
+  /* 宽版弹窗：设置页是两列网格 + 长中文标签，420px 下每列只剩 ~185px，
+     文字与控件必然互相挤压（开关被挤到贴边、说明换行参差）。
+     只给显式声明 wide 的弹窗加宽，危险的确认框仍保持窄幅。 */
+  .modal.wide{width:min(760px,94vw)}
+  .modal > h3,.modal > p,.modal > .modal-foot{flex:0 0 auto}
+  /* 可滚区。必须 min-height:0，否则 flex 子项的自动最小高度会把它顶开、依旧不滚。 */
+  .modal-body{flex:1 1 auto;min-height:0;overflow-y:auto}
+  /* 统一风格：所有可关闭弹窗的关闭动作都是右上角这个 X */
+  .modal-x{position:absolute;right:8px;top:8px;z-index:2}
+  .modal h3{margin:0;padding:16px 46px 6px 18px;font-size:14px;font-weight:600}
+  .modal p{margin:0;padding:0 18px 14px;font-size:12px;color:var(--muted);line-height:1.6}
+  .modal .modal-input{margin:0 18px 14px;width:calc(100% - 36px)}
+  .modal-foot{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;background:var(--panel-2);border-top:1px solid var(--line)}
+
+  /* ---------- 匹配测试面板 ----------
+     独立遮罩 + 独立滚动容器：面板绝不驱动书库/词条表的 DOM 与状态，
+     所以这里用 mt- 前缀的一套全新类名，不复用 .book-row / .group-row。 */
+  .mt-mask{position:fixed;inset:0;background:rgba(18,22,30,.42);display:none;align-items:center;justify-content:center;z-index:35}
+  .mt-mask.open{display:flex}
+  .mt-panel{position:relative;width:min(1080px,96vw);height:min(760px,94vh);background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden}
+  /* 与弹窗一致：X 固定在右上角 */
+  .mt-x{position:absolute;right:8px;top:8px;z-index:2}
+  .mt-head{display:flex;align-items:center;gap:8px;height:46px;flex:0 0 46px;padding:0 46px 0 12px;border-bottom:1px solid var(--line);background:var(--panel-2)}
+  .mt-title{font-size:13px;font-weight:600}
+  .mt-running{font-size:11px;color:var(--accent)}
+  .mt-body{flex:1;min-height:0;display:flex}
+  .mt-scope{width:250px;flex:0 0 250px;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;padding:10px}
+  .mt-scope-head{font-size:11px;font-weight:600;color:var(--muted);margin-bottom:8px}
+  .mt-radio,.mt-check{display:flex;align-items:center;gap:6px;font-size:12px;padding:4px 0;cursor:pointer}
+  .mt-radio input,.mt-check input{margin:0;accent-color:var(--accent);cursor:pointer;flex:0 0 auto}
+  .mt-radio em{font-size:10px;color:var(--faint);font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mt-pick{display:flex;flex-direction:column;min-height:0;flex:1;gap:6px;margin:4px 0 6px}
+  .mt-pick[hidden]{display:none}
+  .mt-tree{flex:1;min-height:80px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:4px;background:var(--panel-2)}
+  .mt-group{font-size:11px;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:6px;padding:5px 4px;cursor:pointer;border-radius:6px}
+  .mt-group:hover{background:var(--panel)}
+  .mt-book{font-size:12px;display:flex;align-items:center;gap:6px;padding:3px 4px 3px 18px;cursor:pointer;border-radius:6px;min-width:0}
+  .mt-book:hover{background:var(--panel)}
+  .mt-book span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mt-book.off span,.mt-group.off{opacity:.55}
+  .mt-count{margin-left:auto;font-size:10px;color:var(--faint);flex:0 0 auto}
+  .mt-selected{font-size:11px;color:var(--muted);padding-top:6px;border-top:1px solid var(--line)}
+/* 模拟人格下拉：只影响前端参与测试的书目，不改后端契约 */
+.mt-sim-persona{padding-top:8px;border-top:1px solid var(--line);margin-top:6px}
+.mt-sim-persona .field{width:100%;margin-top:4px}
+  .mt-main{flex:1;min-width:0;display:flex;flex-direction:column;padding:10px 12px;min-height:0;gap:6px}
+  .mt-label{font-size:11px;font-weight:600;color:var(--muted)}
+  .mt-text{width:100%;height:96px;resize:vertical;border:1px solid var(--line-strong);border-radius:8px;background:var(--panel);padding:8px 10px;font-size:12px;line-height:1.6;outline:none;font-family:inherit}
+  .mt-text:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .mt-overrides{border:1px solid var(--line);border-radius:8px;background:var(--panel-2);padding:0 10px}
+  .mt-overrides>summary{font-size:11px;font-weight:600;color:var(--muted);padding:7px 0;cursor:pointer}
+  .mt-override-hint{font-size:10px;color:var(--faint);line-height:1.5;padding-bottom:6px}
+  .mt-override-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;padding-bottom:8px}
+  .mt-override-note{grid-column:1/-1;font-size:10px;color:var(--faint);line-height:1.5;margin:-2px 0 2px}
+  .mt-override{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);min-width:0}
+  .mt-override input[type=checkbox]{margin:0;flex:0 0 auto;accent-color:var(--accent);cursor:pointer}
+  .mt-override select,.mt-override input[type=number]{height:24px;font-size:11px;flex:1;min-width:0;border:1px solid var(--line-strong);border-radius:6px;background:var(--panel);padding:0 4px;color:var(--text)}
+  .mt-override[data-follow="1"] select,.mt-override[data-follow="1"] input[type=number]{display:none}
+  .mt-macro-row{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;padding-bottom:6px}
+  .mt-macro{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);min-width:0}
+  .mt-macro>span{flex:0 0 auto}
+  .mt-macro input[type=text]{height:24px;font-size:11px;flex:1;min-width:0}
+  .mt-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .mt-actions-hint{font-size:10px;color:var(--faint)}
+  .mt-result{flex:1;min-height:0;overflow:auto;border-top:1px solid var(--line);padding-top:8px;font-size:12px}
+  .mt-hint{color:var(--faint);font-size:11px;padding:14px 2px;line-height:1.6}
+  .mt-warn{color:var(--warn);font-size:11px;padding:6px 8px;background:var(--warn-soft);border-radius:6px;margin-bottom:6px;line-height:1.5}
+  .mt-sec{font-size:11px;font-weight:600;color:var(--muted);margin:10px 0 4px;display:flex;align-items:center;gap:6px}
+  .mt-sec:first-child{margin-top:0}
+  .mt-sec b{color:var(--text);font-weight:600}
+  .mt-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+  .mt-chip{font-size:10px;padding:2px 7px;border-radius:99px;border:1px solid var(--line-strong);color:var(--muted);white-space:nowrap}
+  .mt-chip.hot{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,transparent);background:var(--accent-soft)}
+  /* 无定时状态说明：整块换行，不随 chip 被截断 */
+  .mt-note{font-size:10px;color:var(--faint);line-height:1.6;padding:6px 8px;background:var(--panel-2);border-radius:6px;margin-bottom:6px}
+  .mt-list{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .mt-item{padding:6px 9px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:3px}
+  .mt-item:last-child{border-bottom:0}
+  .mt-item-top{display:flex;align-items:center;gap:6px;min-width:0}
+  .mt-item-title{font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mt-item-book{font-size:10px;color:var(--faint);flex:0 0 auto}
+  .mt-item-meta{margin-left:auto;font-size:10px;color:var(--faint);display:flex;gap:8px;flex:0 0 auto}
+  .mt-keys{font-size:10px;color:var(--accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mt-content{font-size:11px;color:var(--muted);line-height:1.6;white-space:pre-wrap;word-break:break-word;max-height:72px;overflow:hidden;position:relative}
+  .mt-content.open{max-height:none}
+  .mt-more{align-self:flex-start;font-size:10px;color:var(--accent);cursor:pointer;background:none;border:0;padding:0}
+  .mt-reasons{display:flex;flex-direction:column;gap:4px}
+  .mt-reason{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .mt-reason>summary{display:flex;align-items:center;gap:6px;font-size:11px;padding:6px 9px;cursor:pointer;background:var(--panel-2);list-style:none}
+  .mt-reason>summary::-webkit-details-marker{display:none}
+  .mt-reason>summary::before{content:"▸";color:var(--faint);font-size:9px}
+  .mt-reason[open]>summary::before{content:"▾"}
+  .mt-reason .mt-item{border-bottom:1px solid var(--line)}
+  .mt-block{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px;line-height:1.6;white-space:pre-wrap;word-break:break-word;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-height:220px;overflow:auto;color:var(--muted)}
+  .mt-block-head{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+  .mt-empty{font-size:11px;color:var(--faint);padding:6px 2px}
+
+  .legend{display:flex;align-items:center;gap:10px;font-size:10px;color:var(--faint);white-space:nowrap;flex:0 0 auto}
+  .legend i{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:4px}
+  .legend .b{background:var(--blue)}.legend .g{background:var(--green)}.legend .x{background:var(--gray)}
+
+  @media (max-width:1180px){
+    .thead,.row{grid-template-columns:34px 20px 42px minmax(0,1fr) 52px 92px}
+    .entries:not(.multi) .thead,.entries:not(.multi) .row{grid-template-columns:20px 42px minmax(0,1fr) 52px 92px}
+    .col-keys{display:none}
+    .entry-snippet{display:none}
+    .legend{display:none}
+  }
+  @media (max-width:860px){
+    .library{width:216px;flex-basis:216px}
+    .entries-head{padding:12px}
+    .thead,.row{padding:0 10px}
+    /* 行已经靠 min-height + 内部换行撑开，横向缩窄时保留纵向留白 */
+    .row{padding:3px 10px}
+    .drawer{width:min(420px,94vw)}
+    .wide-only{display:none}
+    .pager{font-size:10px}
+  }
+
+.scope-target-list{max-height:320px;min-height:100px;overflow-y:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel-2);padding:4px 10px}
+.scope-target-row{display:flex;align-items:flex-start;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+.scope-target-row:last-child{border-bottom:0}
+.scope-target-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+.scope-target-copy b{font-size:12px;color:var(--text)}
+.scope-target-copy small{font-size:10px;color:var(--faint);overflow-wrap:anywhere}
+.scope-empty{padding:18px 8px;text-align:center;font-size:11px;color:var(--faint);line-height:1.6}
+
+.icon-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;display:block}
+
+.lib-tree{overflow-y:auto;overflow-x:hidden}
+.book-row{min-width:0}
+/* 书库行高被分页装箱写死为 50px（app.js 的 LIB_ROW_H），所以这一行**绝不能
+   折行**：一旦 flex-wrap 让徽章落到第二行，行高变成 ~70px，装箱算出来的每页
+   条数就会溢出并逼出滚动条，或者反过来留下大片空白。
+   之前只给 .badge 加了 max-width，能挡住「单个长徽章」，挡不住「人格徽章 +
+   酒馆徽章同时存在」—— 两个各占 40% 宽，加起来超过 100% 仍然折行（L-6）。
+   现在整行 nowrap，超出部分由各自的省略号收尾。 */
+.book-sub{flex-wrap:nowrap;row-gap:2px;overflow:hidden}
+.book-sub .badge{flex:0 1 auto;min-width:0;max-width:calc(100% - 72px);overflow:hidden;text-overflow:ellipsis}
+/* 酒馆徽章语义固定（只是「有 N 个专用字段」），不值得为它压缩别的内容，
+   所以只允许它收缩到内容宽度、不参与挤压。 */
+.book-sub .badge.tavern{flex:0 0 auto;max-width:none}
+.book-name{display:block}
+
+/* 书库行首的启用 / 禁用开关：比条目表开关略小，适配窄侧栏 */
+.book-row .switch{width:30px;min-width:30px;height:16px;flex:0 0 30px;border-radius:8px}
+.book-row .switch .knob{width:12px;height:12px;top:2px;left:2px}
+.book-row .switch.on .knob{left:16px}
+.book-row.off .book-name{color:var(--faint)}
+.book-row.off .book-sub{opacity:.75}
+
+.filter-wrap{position:relative;display:flex;align-items:center;gap:8px;width:100%}
+.filter-summary{font-size:11px;color:var(--muted);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#filterBtn.active{color:var(--accent);background:var(--accent-soft)}
+.filter-pop{position:absolute;top:44px;right:10px;width:236px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);z-index:30;padding:8px 0}
+.filter-pop-head{display:flex;align-items:center;justify-content:space-between;padding:0 10px 6px;border-bottom:1px solid var(--line);font-size:11px;color:var(--muted)}
+.filter-pop-head button{font-size:11px;color:var(--accent);padding:2px 4px}
+.filter-list{max-height:240px;overflow:auto;padding:4px 6px}
+.filter-item{display:flex;align-items:center;gap:8px;padding:6px;border-radius:7px;font-size:12px;cursor:pointer}
+.filter-item:hover{background:var(--panel-2)}
+.filter-item span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.filter-item em{font-style:normal;font-size:10px;color:var(--faint)}
+/* 设置面板：**单列**，每个参数一张卡片。
+   版式与 AstrBot 原生配置页对齐：标题加粗、说明单独一行不加粗。
+   单列是刻意的 —— 说明文字普遍较长，两列会把每张卡片压到 ~350px，
+   中文说明会碎成很多短行，反而更难读。 */
+.settings-grid{display:grid;grid-template-columns:1fr;gap:8px;padding:0 18px 8px}
+/* 单个设置项 = 一张卡片（与「向量状态」块同一视觉语言：细边框 + 圆角 + 浅底）。 */
+.settings-card{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:8px;background:var(--panel-2);padding:8px 10px;min-width:0}
+/* 卡片头：标题在左（加粗），控件在右。控件宽度按类型给，不再强求右边界对齐 ——
+   单列布局下每行只有一个控件，对齐已无意义；固定宽度反而挤压长标题。 */
+.settings-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+.settings-card-title{font-size:12px;font-weight:600;color:var(--text);min-width:0;overflow-wrap:anywhere}
+.settings-card-head .field{flex:0 0 auto;width:130px;min-width:0}
+.settings-card-head input[type=number],.settings-card-head select{width:130px}
+/* 复选框本身不需要 130px，给固定小尺寸并靠右。 */
+.settings-card-head input[type=checkbox]{flex:0 0 auto;margin:0;width:16px;height:16px;accent-color:var(--accent);cursor:pointer}
+/* 说明文字：**不加粗**、独立一行、小字淡色。
+   `white-space:pre-line` 让 schema 里用 \n 写的分段生效（例如「safe：…」/
+   「st_release：…」各占一行），否则会挤成一大段。 */
+.settings-card-hint{font-size:10px;color:var(--faint);line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}
+/* 依赖项被关闭时（如「包含来源前缀」关掉后的前缀模式），整张卡片降透明度：
+   控件仍可见，用户才知道它存在、只是当前不生效。 */
+.settings-card[data-off="1"]{opacity:.55}
+.settings-card[data-off="1"] select,.settings-card[data-off="1"] input{pointer-events:none}
+/* 会话勾选列表：卡片内的列表本体。限高可滚 —— 列表可能上百项（一个群 = 一个
+   UMO），不限高会把「保存」按钮顶出视口。这里**不再**加外框，避免框套框。 */
+.settings-umo-list{display:flex;flex-direction:column;gap:2px;max-height:168px;overflow-y:auto;border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:6px 8px}
+.settings-umo-list.empty{display:block;padding:8px}
+/* 置灰只降透明度，不隐藏：用户需要看到「我勾了哪些」才能判断切换模式后的后果。 */
+.settings-umo-list[data-off="1"]{opacity:.55}
+.settings-umo{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--muted);cursor:pointer;padding:2px 0}
+.settings-umo input{margin:0;width:14px;height:14px;flex:0 0 auto;accent-color:var(--accent)}
+.settings-umo>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.settings-umo>span small{display:block;color:var(--faint);font-size:10px;line-height:1.4}
+.settings-umo.missing>span{color:var(--warn)}
+.settings-umo-empty{font-size:11px;color:var(--faint);line-height:1.6}
+/* 向量召回状态条与构建按钮（整个面板本身就是一张卡片，不再重复外框）。 */
+.vector-panel{display:flex;flex-direction:column;gap:5px;border:1px solid var(--line);border-radius:8px;background:var(--panel-2);padding:8px 10px}
+.vector-status{font-size:11px;color:var(--faint)}
+.vector-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11px;color:var(--muted);min-width:0}
+.vector-row>span{flex:0 0 auto}
+.vector-row>b{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);font-weight:600}
+.vector-tag{font-size:9px;font-style:normal;font-weight:400;color:var(--faint);border:1px solid var(--line);border-radius:4px;padding:0 4px;flex:0 0 auto}
+.vector-warn{font-size:10px;line-height:1.5;color:var(--warn);background:var(--warn-soft);border:1px solid var(--warn-line);border-radius:6px;padding:5px 7px}
+.vector-warn.soft{color:var(--faint);background:transparent;border-color:var(--line)}
+.vector-progress{position:relative;height:16px;border-radius:8px;background:var(--panel);border:1px solid var(--line);overflow:hidden;display:flex;align-items:center}
+.vector-progress-bar{position:absolute;left:0;top:0;bottom:0;background:var(--accent-soft);transition:width .2s ease}
+.vector-progress>span{position:relative;font-size:10px;color:var(--muted);padding-left:8px}
+.vector-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px}
+.vector-note{font-size:10px;color:var(--faint);line-height:1.5;flex:1;min-width:0}
+.rail-dot{width:40px;height:40px;display:flex;align-items:center;justify-content:center}
+/* 竖排标签按可见字数截断（JS 侧完成），这里不再追加省略号，避免额外占掉一个字的位置 */
+.rail-label{writing-mode:vertical-rl;text-orientation:upright;font-size:10px;line-height:1.05;max-height:36px;overflow:hidden;white-space:nowrap}
+
+.library.collapsed #newGroupBtn{display:none}
+
+.btn.active{border-color:var(--green);color:var(--green);background:#63992214}
+.btn.active:hover{background:#63992222}
+.icon-btn.active{color:var(--green);background:#63992218}
+.btn:disabled{opacity:.85;cursor:not-allowed;color:var(--faint);border-color:var(--line)}
+.btn.danger:disabled{color:var(--faint)}
+.btn:disabled:hover{background:var(--panel)}
+.library.collapsed #filterBtn,.library.collapsed #libMultiBtn,.library.collapsed #newGroupBtn,.library.collapsed .filter-pop{display:none}
+
+.lib-head .icon-btn{width:26px;height:26px;border-radius:7px}
+.lib-head #newGroupBtn{font-size:16px;line-height:1;color:var(--muted);font-weight:400}
+.lib-head #newGroupBtn:hover{color:var(--text)}
+
+.page-btn{font-size:13px;line-height:1;padding:0 6px}
+.lib-pager{flex:0 0 32px;height:32px;gap:5px;padding:0 8px;justify-content:center}
+.lib-pager select{width:58px;height:26px;font-size:11px;padding:0 4px;flex:0 0 auto}
+/* 「已选 N 本」靠左，其余分页控件靠右。明细判断：
+   margin-right:auto 吃掉左侧剩余空间，比改成 space-between 更稳 —— 计数隐藏时
+   （非多选）控件自动回到居中，不需要另一套规则。 */
+.lib-pager #libCount{font-size:11px;color:var(--muted);white-space:nowrap;margin-right:auto;overflow:hidden;text-overflow:ellipsis}
+
+.group-fold{font-size:10px;color:var(--faint);flex:0 0 auto}
+
+.scope-manual{display:flex;gap:8px;padding:8px 18px 0;align-items:center}
+.scope-manual .field{flex:1;min-width:0}
+/* 全局 / 继承模式下不需要搜索、手动添加和会话列表 */
+#scopeSelectedPane[hidden]{display:none}
+.manual-tag{font-style:normal;font-size:9px;color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);border-radius:4px;padding:0 3px;margin-left:6px}
+
+.scope-hint{min-height:16px;padding:4px 18px 0;font-size:11px;color:var(--muted)}
+
+.scope-target-del{width:22px;height:22px;flex:0 0 auto;color:var(--faint);opacity:.55;font-size:12px}
+.scope-target-row:hover .scope-target-del{opacity:1}
+.scope-target-del:hover{color:var(--danger);background:transparent}
+
+/* 可见滚动条：内容超出时始终可拖动，不做 overlay 隐藏 */
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:6px;border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:var(--muted);background-clip:content-box}
+*::-webkit-scrollbar{width:10px;height:10px}
+*::-webkit-scrollbar-track{background:transparent}
+*::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:6px;border:2px solid transparent;background-clip:content-box}
+*::-webkit-scrollbar-thumb:hover{background:var(--muted);background-clip:content-box}
+
+.scope-manual select.field{width:96px;flex:0 0 auto;padding:0 4px}
+.scope-manual input#scopePlatform{width:120px;flex:0 0 auto}
+
+/* ---------------------------------------------------------------------------
+   生效范围弹窗：会话维度 × 人格维度（0.4.3）
+   分组多一个「继承本书」开关，勾选时两栏整体置灰。
+   --------------------------------------------------------------------------- */
+.scope-inherit{padding:0 18px 10px;font-size:12px}
+.scope-inherit label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.scope-section{border-top:1px solid var(--line);padding-top:8px;margin-top:2px}
+.scope-section-head{padding:2px 18px 6px;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.04em}
+.scope-radios{display:flex;gap:14px;padding:0 18px 8px;font-size:12px}
+.scope-radios label{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+.scope-radios input:disabled + *{opacity:.5}
+#scopePersonaPane[hidden]{display:none}
+/* 已绑定但宿主里已不存在的人格：置顶并高亮，提醒用户重新选择 */
+.scope-persona-missing .scope-target-copy b{color:var(--danger)}
+.scope-and-hint{padding:6px 18px 0;line-height:1.6}

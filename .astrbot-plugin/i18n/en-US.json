@@ -1,0 +1,8 @@
+{
+  "views": {
+    "worldinfo": {
+      "title": "World Info",
+      "description": "Group management, a wider entry table, and a full-screen editor."
+    }
+  }
+}
