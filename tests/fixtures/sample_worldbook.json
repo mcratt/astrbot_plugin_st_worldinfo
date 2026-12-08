@@ -1,0 +1,46 @@
+{
+  "name": "WorldInfo Fixture",
+  "description": "Synthetic regression fixture; no user lore is included.",
+  "entries": {
+    "0": {
+      "uid": 0,
+      "key": ["Riverport"],
+      "keysecondary": ["Wanderer", "Northland"],
+      "selective": true,
+      "selectiveLogic": 0,
+      "comment": "Riverport overview",
+      "content": "Riverport is a city in Northland. A Wanderer can be found here.",
+      "constant": false,
+      "order": 100,
+      "probability": 100,
+      "useProbability": true,
+      "extensions": {"fixture/vendor": {"keep": true}}
+    },
+    "1": {
+      "uid": 1,
+      "key": ["Northland"],
+      "comment": "Northland overview",
+      "content": "Northland is a region containing Riverport.",
+      "constant": true,
+      "order": 10
+    },
+    "2": {
+      "uid": 2,
+      "key": ["Sunreach"],
+      "comment": "Sunreach region",
+      "content": "Sunreach is a distant region.",
+      "group": "region_choice",
+      "groupWeight": 100,
+      "order": 120
+    },
+    "3": {
+      "uid": 3,
+      "key": ["Sunreach"],
+      "comment": "Sunreach rumor",
+      "content": "A rumor about Sunreach.",
+      "group": "region_choice",
+      "groupWeight": 30,
+      "order": 80
+    }
+  }
+}

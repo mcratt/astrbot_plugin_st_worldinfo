@@ -1,0 +1,14 @@
+# No third-party runtime dependencies. AstrBot provides the required APIs.
+#
+# Optional: installing `regex` (https://pypi.org/project/regex/) upgrades the
+# regular-expression engine. It is a drop-in superset of the stdlib `re` and
+# supports variable-length look-behind, which SillyTavern worldbooks rely on
+# (JavaScript allows `(?<!Deep\s+Space\s+)` while Python's `re` does not).
+#
+# It is OPTIONAL and never imported at module load: the plugin only retries with
+# it after `re` has already failed, so every pattern that works today keeps
+# exactly the same behaviour. AstrBot's own environment usually ships it as a
+# transitive dependency; if it is missing, those keys fall back to literal
+# matching and the match-test panel explains why.
+#
+# regex>=2024.0.0
