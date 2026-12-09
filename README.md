@@ -6,7 +6,7 @@
 
 一个专注于 **ST World Info / Lorebook** 的 AstrBot 独立插件，定名为**仿酒馆世界书**。插件只负责世界书的导入、管理、触发、作用范围和上下文注入，不包含长期记忆、自学习、向量知识库或知识图谱。
 
-> 当前版本：`0.6.2`
+> 当前版本：`0.6.3`
 > 最低 AstrBot 版本：`4.24.0`（同时满足插件 Logo 和 `TextPart.mark_as_temp()` 的版本要求）  
 > 插件目录名：`astrbot_plugin_st_worldinfo`  
 > 显示名：`世界书` · 作者：`mcratt`
@@ -84,7 +84,7 @@
 
 ## 安装
 
-1. 下载 `astrbot_plugin_st_worldinfo-0.6.2.zip`。
+1. 下载 `astrbot_plugin_st_worldinfo-0.6.3.zip`。
 2. 在 AstrBot WebUI 的插件管理页面，使用本地 ZIP 安装。
 3. 启用插件；如果之前安装过旧 alpha，建议先停止旧插件并重载 / 重启 AstrBot。
 4. 打开插件详情页中的 **世界书** Plugin View。

@@ -3,7 +3,7 @@ display_name: 世界书
 short_desc: 仿酒馆世界书的导入、管理与动态注入插件。
 desc: 以 ST World Info 的字段与触发语义为参考的仿酒馆世界书插件。支持批量 JSON 导入、分组管理与分组级生效范围、关键词与递归触发、可选向量语义召回、自适应分页的 WebUI 管理及原格式导出。部分酒馆专有字段（depth、role、Outlet 等）仅原样保留与导出，不在 AstrBot 侧执行。
 author: mcratt
-version: 0.6.2
+version: 0.6.3
 category: ai_context
 astrbot_version: ">=4.24,<5"
 repo: https://github.com/mcratt/astrbot_plugin_st_worldinfo
